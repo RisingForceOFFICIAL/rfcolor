@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RFColor — Palette Generator</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--accent:#0ea5e9;--accent2:#67e8f9;--bg:#0a0a0a;--bg2:#111;--bg3:#1a1a1a;--text:#e4e4e7;--text2:#a1a1aa;--border:#27272a;--radius:12px;--shadow:0 4px 24px rgba(0,0,0,.4);--transition:all .3s cubic-bezier(.4,0,.2,1)}
+[data-theme="light"]{--bg:#f4f4f5;--bg2:#e4e4e7;--bg3:#fff;--text:#18181b;--text2:#52525b;--border:#d4d4d8;--shadow:0 4px 24px rgba(0,0,0,.08)}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:var(--transition)}
+a{color:var(--accent)}
+.container{max-width:1200px;margin:0 auto;padding:20px}
+/* Header */
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 0;margin-bottom:24px;border-bottom:1px solid var(--border)}
+.logo{font-size:1.8rem;font-weight:800;letter-spacing:-1px}
+.logo span{color:var(--accent)}
+.header-actions{display:flex;gap:10px;align-items:center}
+.theme-toggle{background:var(--bg3);border:1px solid var(--border);color:var(--text);width:40px;height:40px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.2rem;transition:var(--transition)}
+.theme-toggle:hover{border-color:var(--accent);color:var(--accent)}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border:1px solid var(--border);background:var(--bg3);color:var(--text);border-radius:var(--radius);cursor:pointer;font-size:.875rem;font-weight:500;transition:var(--transition);white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:#0284c7;border-color:#0284c7;color:#fff}
+.btn-sm{padding:6px 14px;font-size:.8rem}
+/* Layout */
+.grid{display:grid;gap:20px}
+.grid-2{grid-template-columns:1fr 1fr}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:900px){.grid-2,.grid-3{grid-template-columns:1fr}}
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:20px;transition:var(--transition)}
+.card h3{font-size:1rem;font-weight:600;margin-bottom:16px;color:var(--accent2)}
+/* Color Picker */
+.picker-section{display:flex;flex-direction:column;gap:16px}
+.color-preview{width:100%;aspect-ratio:2/1;border-radius:var(--radius);border:2px solid var(--border);transition:var(--transition);position:relative;overflow:hidden}
+.color-preview-inner{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:700;letter-spacing:1px;cursor:pointer}
+.sliders{display:flex;flex-direction:column;gap:12px}
+.slider-row{display:flex;align-items:center;gap:12px}
+.slider-row label{width:24px;font-size:.8rem;font-weight:600;color:var(--text2)}
+.slider-row input[type="range"]{flex:1;-webkit-appearance:none;height:8px;border-radius:4px;outline:none;cursor:pointer}
+.slider-row input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--accent);cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.slider-row .val{width:42px;text-align:right;font-size:.8rem;font-variant-numeric:tabular-nums;color:var(--text2)}
+#hue-slider{background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.input-row{display:flex;gap:8px;flex-wrap:wrap}
+.input-row .field{flex:1;min-width:0}
+.input-row label{display:block;font-size:.7rem;text-transform:uppercase;color:var(--text2);margin-bottom:4px;font-weight:600}
+.input-row input[type="text"]{width:100%;padding:8px 10px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:.85rem;font-family:monospace;transition:var(--transition)}
+.input-row input[type="text"]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(14,165,233,.15)}
+/* Palette Types */
+.palette-types{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.palette-types .btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* Swatches */
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{flex:1;min-width:80px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);cursor:pointer;transition:var(--transition);animation:swatchIn .4s ease both}
+.swatch:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+@keyframes swatchIn{from{opacity:0;transform:scale(.85) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.swatch-color{height:100px;transition:var(--transition)}
+.swatch-info{padding:10px;background:var(--bg2);font-size:.72rem;font-family:monospace;line-height:1.6;color:var(--text2)}
+.swatch-info .hex{color:var(--text);font-weight:700;font-size:.85rem}
+.copied-toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--accent);color:#fff;padding:12px 28px;border-radius:var(--radius);font-weight:600;font-size:.9rem;z-index:999;transition:transform .35s cubic-bezier(.4,0,.2,1);pointer-events:none}
+.copied-toast.show{transform:translateX(-50%) translateY(0)}
+/* Export */
+.export-area{position:relative}
+.export-area textarea{width:100%;height:120px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--accent2);padding:12px;font-family:monospace;font-size:.78rem;resize:vertical}
+.export-btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+/* Contrast Checker */
+.contrast-section{display:flex;flex-direction:column;gap:16px}
+.contrast-inputs{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.contrast-inputs .color-box{width:48px;height:48px;border-radius:8px;border:2px solid var(--border);cursor:pointer;position:relative;overflow:hidden}
+.contrast-inputs .color-box input[type="color"]{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);border:none;cursor:pointer;background:none}
+.contrast-preview{border-radius:var(--radius);padding:24px;text-align:center;border:1px solid var(--border)}
+.contrast-preview .big{font-size:1.6rem;font-weight:700}
+.contrast-preview .small{font-size:.9rem;margin-top:4px}
+.contrast-results{display:flex;gap:12px;flex-wrap:wrap}
+.contrast-badge{padding:8px 16px;border-radius:8px;font-weight:700;font-size:.85rem;text-align:center;flex:1;min-width:100px}
+.contrast-badge.pass{background:rgba(34,197,94,.15);color:#22c55e;border:1px solid rgba(34,197,94,.3)}
+.contrast-badge.fail{background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.3)}
+.ratio-display{font-size:2rem;font-weight:800;color:var(--accent);text-align:center;margin:8px 0}
+/* Saved Palettes */
+.saved-list{display:flex;flex-direction:column;gap:10px;max-height:400px;overflow-y:auto}
+.saved-item{display:flex;align-items:center;gap:10px;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;transition:var(--transition)}
+.saved-item:hover{border-color:var(--accent)}
+.saved-colors{display:flex;gap:3px;flex:1}
+.saved-colors div{height:32px;flex:1;border-radius:4px;min-width:20px}
+.saved-item .saved-name{font-size:.8rem;font-weight:600;min-width:80px}
+.saved-item .btn-sm{flex-shrink:0}
+.save-palette-row{display:flex;gap:8px;margin-bottom:12px}
+.save-palette-row input{flex:1;padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:.85rem}
+.save-palette-row input:focus{outline:none;border-color:var(--accent)}
+.empty-state{text-align:center;padding:30px;color:var(--text2);font-size:.85rem}
+/* Section titles */
+.section-title{font-size:1.2rem;font-weight:700;margin:32px 0 16px;display:flex;align-items:center;gap:10px}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+/* Responsive */
+@media(max-width:600px){
+  .container{padding:12px}
+  .swatches{flex-direction:column}
+  .swatch{min-width:unset}
+  .swatch-color{height:60px}
+  header{flex-direction:column;gap:12px;text-align:center}
+  .palette-types{justify-content:center}
+}
+/* Scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo"><span>RF</span>Color</div>
+    <div class="header-actions">
+      <button class="btn btn-primary" onclick="randomPalette()">🎲 Random</button>
+      <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn" title="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <!-- Picker + Palette -->
+  <div class="grid grid-2">
+    <div class="card picker-section">
+      <h3>🎨 Color Picker</h3>
+      <div class="color-preview" id="preview">
+        <div class="color-preview-inner" id="previewInner" onclick="copyColor(currentHex())" title="Click to copy">#0ea5e9</div>
+      </div>
+      <div class="sliders">
+        <div class="slider-row"><label>H</label><input type="range" id="hue-slider" min="0" max="360" value="199"><span class="val" id="hue-val">199</span></div>
+        <div class="slider-row"><label>S</label><input type="range" id="sat-slider" min="0" max="100" value="90" style="background:linear-gradient(to right,#888,var(--accent))"><span class="val" id="sat-val">90</span></div>
+        <div class="slider-row"><label>L</label><input type="range" id="lit-slider" min="0" max="100" value="51" style="background:linear-gradient(to right,#000,#888,#fff)"><span class="val" id="lit-val">51</span></div>
+      </div>
+      <div class="input-row">
+        <div class="field"><label>HEX</label><input type="text" id="hex-input" value="#0ea5e9" maxlength="7"></div>
+        <div class="field"><label>RGB</label><input type="text" id="rgb-input" value="14, 165, 233"></div>
+        <div class="field"><label>HSL</label><input type="text" id="hsl-input" value="199, 90%, 51%"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🎭 Palette Generator</h3>
+      <div class="palette-types" id="paletteTypes">
+        <button class="btn btn-sm active" data-type="complementary">Complementary</button>
+        <button class="btn btn-sm" data-type="analogous">Analogous</button>
+        <button class="btn btn-sm" data-type="triadic">Triadic</button>
+        <button class="btn btn-sm" data-type="tetradic">Tetradic</button>
+        <button class="btn btn-sm" data-type="split">Split-Comp</button>
+      </div>
+      <div class="swatches" id="swatches"></div>
+      <div class="section-title" style="margin-top:20px;font-size:.9rem">Export</div>
+      <div class="export-area">
+        <textarea id="exportArea" readonly></textarea>
+        <div class="export-btns">
+          <button class="btn btn-sm" onclick="exportAs('css')">📋 CSS Variables</button>
+          <button class="btn btn-sm" onclick="exportAs('json')">📋 JSON</button>
+          <button class="btn btn-sm" onclick="exportAs('array')">📋 Hex Array</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contrast + Saved -->
+  <div class="section-title">♿ Contrast Checker</div>
+  <div class="grid grid-2">
+    <div class="card contrast-section">
+      <div class="contrast-inputs">
+        <div class="color-box" id="fgBox"><input type="color" id="fgColor" value="#ffffff"></div>
+        <span style="font-weight:700">Foreground</span>
+        <span style="color:var(--text2);margin:0 8px">on</span>
+        <div class="color-box" id="bgBox"><input type="color" id="bgColor" value="#0a0a0a"></div>
+        <span style="font-weight:700">Background</span>
+        <button class="btn btn-sm" onclick="swapContrastColors()" title="Swap">⇄</button>
+        <button class="btn btn-sm" onclick="usePickerForContrast()" title="Use picker color as FG">← Picker</button>
+      </div>
+      <div class="contrast-preview" id="contrastPreview">
+        <div class="big">Sample Text</div>
+        <div class="small">The quick brown fox jumps over the lazy dog</div>
+      </div>
+      <div class="ratio-display" id="ratioDisplay">21.00 : 1</div>
+      <div class="contrast-results" id="contrastResults"></div>
+    </div>
+    <div class="card">
+      <h3>💾 Saved Palettes</h3>
+      <div class="save-palette-row">
+        <input type="text" id="paletteName" placeholder="Palette name…" maxlength="30">
+        <button class="btn btn-sm btn-primary" onclick="savePalette()">Save</button>
+      </div>
+      <div class="saved-list" id="savedList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="copied-toast" id="toast">Copied!</div>
+
+<script>
+// --- Color Utils ---
+function hslToRgb(h,s,l){s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return l-a*Math.max(Math.min(k-3,9-k,1),-1)};return[Math.round(f(0)*255),Math.round(f(8)*255),Math.round(f(4)*255)]}
+function rgbToHsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);switch(mx){case r:h=((g-b)/d+(g<b?6:0))*60;break;case g:h=((b-r)/d+2)*60;break;case b:h=((r-g)/d+4)*60;break}}return[Math.round(h),Math.round(s*100),Math.round(l*100)]}
+function rgbToHex(r,g,b){return'#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function hexToRgb(hex){hex=hex.replace('#','');if(hex.length===3)hex=hex.split('').map(c=>c+c).join('');const n=parseInt(hex,16);return[(n>>16)&255,(n>>8)&255,n&255]}
+function luminance(r,g,b){const[rs,gs,bs]=[r,g,b].map(c=>{c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)});return .2126*rs+.7152*gs+.0722*bs}
+function contrastRatio(rgb1,rgb2){const l1=luminance(...rgb1)+.05,l2=luminance(...rgb2)+.05;return l1>l2?l1/l2:l2/l1}
+
+// --- State ---
+let H=199,S=90,L=51,paletteType='complementary',currentColors=[];
+const $=id=>document.getElementById(id);
+
+// --- Sliders ---
+const hueSlider=$('hue-slider'),satSlider=$('sat-slider'),litSlider=$('lit-slider');
+const hexInput=$('hex-input'),rgbInput=$('rgb-input'),hslInput=$('hsl-input');
+
+function currentHex(){const[r,g,b]=hslToRgb(H,S,L);return rgbToHex(r,g,b)}
+function updateFromHSL(){
+  const[r,g,b]=hslToRgb(H,S,L);const hex=rgbToHex(r,g,b);
+  $('preview').style.background=hex;
+  const textColor=luminance(r,g,b)>.4?'#000':'#fff';
+  $('previewInner').style.color=textColor;$('previewInner').textContent=hex;
+  $('hue-val').textContent=H;$('sat-val').textContent=S;$('lit-val').textContent=L;
+  hueSlider.value=H;satSlider.value=S;litSlider.value=L;
+  hexInput.value=hex;rgbInput.value=`${r}, ${g}, ${b}`;hslInput.value=`${H}, ${S}%, ${L}%`;
+  satSlider.style.background=`linear-gradient(to right, hsl(${H},0%,${L}%), hsl(${H},100%,${L}%))`;
+  litSlider.style.background=`linear-gradient(to right, hsl(${H},${S}%,0%), hsl(${H},${S}%,50%), hsl(${H},${S}%,100%))`;
+  generatePalette();
+}
+[hueSlider,satSlider,litSlider].forEach(sl=>{sl.addEventListener('input',()=>{H=+hueSlider.value;S=+satSlider.value;L=+litSlider.value;updateFromHSL()})});
+hexInput.addEventListener('change',()=>{const v=hexInput.value.trim();if(/^#?[0-9a-fA-F]{3,6}$/.test(v)){const rgb=hexToRgb(v);[H,S,L]=rgbToHsl(...rgb);updateFromHSL()}});
+rgbInput.addEventListener('change',()=>{const p=rgbInput.value.split(',').map(Number);if(p.length===3&&p.every(n=>n>=0&&n<=255)){[H,S,L]=rgbToHsl(...p);updateFromHSL()}});
+hslInput.addEventListener('change',()=>{const p=hslInput.value.replace(/%/g,'').split(',').map(Number);if(p.length===3){[H,S,L]=p;updateFromHSL()}});
+
+// --- Palette Generation ---
+function genColors(h,s,l,type){
+  const wrap=a=>(a%360+360)%360;
+  const base=[[h,s,l]];
+  switch(type){
+    case'complementary':return[...base,[wrap(h+180),s,l]];
+    case'analogous':return[[wrap(h-30),s,l],...base,[wrap(h+30),s,l],[wrap(h+60),s,l]];
+    case'triadic':return[...base,[wrap(h+120),s,l],[wrap(h+240),s,l]];
+    case'tetradic':return[...base,[wrap(h+90),s,l],[wrap(h+180),s,l],[wrap(h+270),s,l]];
+    case'split':return[...base,[wrap(h+150),s,l],[wrap(h+210),s,l]];
+    default:return base;
+  }
+}
+function generatePalette(){
+  const colors=genColors(H,S,L,paletteType);
+  currentColors=colors.map(([ch,cs,cl])=>{const[r,g,b]=hslToRgb(ch,cs,cl);return{h:ch,s:cs,l:cl,r,g,b,hex:rgbToHex(r,g,b)}});
+  renderSwatches();updateExport();
+}
+function renderSwatches(){
+  const el=$('swatches');el.innerHTML='';
+  currentColors.forEach((c,i)=>{
+    const d=document.createElement('div');d.className='swatch';d.style.animationDelay=i*80+'ms';
+    d.innerHTML=`<div class="swatch-color" style="background:${c.hex}"></div><div class="swatch-info"><div class="hex">${c.hex}</div>rgb(${c.r},${c.g},${c.b})<br>hsl(${c.h},${c.s}%,${c.l}%)</div>`;
+    d.onclick=()=>copyColor(c.hex);d.title='Click to copy';el.appendChild(d);
+  });
+}
+// Palette type buttons
+$('paletteTypes').addEventListener('click',e=>{
+  const btn=e.target.closest('[data-type]');if(!btn)return;
+  document.querySelectorAll('#paletteTypes .btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');paletteType=btn.dataset.type;generatePalette();
+});
+
+// --- Random ---
+function randomPalette(){H=Math.floor(Math.random()*360);S=50+Math.floor(Math.random()*45);L=35+Math.floor(Math.random()*35);updateFromHSL()}
+
+// --- Copy ---
+function copyColor(text){navigator.clipboard.writeText(text).then(()=>showToast('Copied: '+text)).catch(()=>showToast('Copy failed'))}
+function showToast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
+
+// --- Export ---
+function updateExport(){exportAs('css')}
+function exportAs(fmt){
+  let out='';
+  if(fmt==='css'){out=':root {\n'+currentColors.map((c,i)=>`  --color-${i+1}: ${c.hex};`).join('\n')+'\n}';}
+  else if(fmt==='json'){out=JSON.stringify(currentColors.map(c=>({hex:c.hex,rgb:`rgb(${c.r},${c.g},${c.b})`,hsl:`hsl(${c.h},${c.s}%,${c.l}%)`})),null,2);}
+  else{out='['+currentColors.map(c=>`"${c.hex}"`).join(', ')+']';}
+  $('exportArea').value=out;
+  if(fmt!=='css'||!arguments[1])navigator.clipboard.writeText(out).then(()=>showToast('Exported as '+fmt.toUpperCase())).catch(()=>{});
+}
+
+// --- Contrast Checker ---
+const fgColor=$('fgColor'),bgColor=$('bgColor');
+function updateContrast(){
+  const fg=hexToRgb(fgColor.value),bg=hexToRgb(bgColor.value);
+  const ratio=contrastRatio(fg,bg);
+  $('contrastPreview').style.background=bgColor.value;$('contrastPreview').style.color=fgColor.value;
+  $('fgBox').style.background=fgColor.value;$('bgBox').style.background=bgColor.value;
+  $('ratioDisplay').textContent=ratio.toFixed(2)+' : 1';
+  const aaLarge=ratio>=3,aa=ratio>=4.5,aaaLarge=ratio>=4.5,aaa=ratio>=7;
+  $('contrastResults').innerHTML=[
+    `<div class="contrast-badge ${aa?'pass':'fail'}">AA Normal<br>${aa?'✓ Pass':'✗ Fail'}</div>`,
+    `<div class="contrast-badge ${aaLarge?'pass':'fail'}">AA Large<br>${aaLarge?'✓ Pass':'✗ Fail'}</div>`,
+    `<div class="contrast-badge ${aaa?'pass':'fail'}">AAA Normal<br>${aaa?'✓ Pass':'✗ Fail'}</div>`,
+    `<div class="contrast-badge ${aaaLarge?'pass':'fail'}">AAA Large<br>${aaaLarge?'✓ Pass':'✗ Fail'}</div>`
+  ].join('');
+}
+fgColor.addEventListener('input',updateContrast);bgColor.addEventListener('input',updateContrast);
+function swapContrastColors(){const t=fgColor.value;fgColor.value=bgColor.value;bgColor.value=t;updateContrast()}
+function usePickerForContrast(){fgColor.value=currentHex();updateContrast()}
+
+// --- Saved Palettes ---
+function getSaved(){try{return JSON.parse(localStorage.getItem('rfcolor-palettes'))||[]}catch{return[]}}
+function setSaved(arr){localStorage.setItem('rfcolor-palettes',JSON.stringify(arr))}
+function savePalette(){
+  const name=$('paletteName').value.trim()||('Palette '+(getSaved().length+1));
+  const palettes=getSaved();
+  palettes.unshift({name,colors:currentColors.map(c=>c.hex),type:paletteType,date:Date.now()});
+  setSaved(palettes);$('paletteName').value='';renderSaved();showToast('Palette saved!');
+}
+function deletePalette(idx){const p=getSaved();p.splice(idx,1);setSaved(p);renderSaved()}
+function loadPalette(idx){
+  const p=getSaved()[idx];if(!p)return;
+  const rgb=hexToRgb(p.colors[0]);[H,S,L]=rgbToHsl(...rgb);
+  if(p.type){paletteType=p.type;document.querySelectorAll('#paletteTypes .btn').forEach(b=>{b.classList.toggle('active',b.dataset.type===p.type)});}
+  updateFromHSL();showToast('Loaded: '+p.name);
+}
+function renderSaved(){
+  const list=$('savedList'),palettes=getSaved();
+  if(!palettes.length){list.innerHTML='<div class="empty-state">No saved palettes yet</div>';return;}
+  list.innerHTML=palettes.map((p,i)=>`<div class="saved-item">
+    <span class="saved-name">${p.name}</span>
+    <div class="saved-colors">${p.colors.map(c=>`<div style="background:${c}"></div>`).join('')}</div>
+    <button class="btn btn-sm" onclick="loadPalette(${i})" title="Load">↗</button>
+    <button class="btn btn-sm" onclick="deletePalette(${i})" title="Delete">✕</button>
+  </div>`).join('');
+}
+
+// --- Theme ---
+function toggleTheme(){
+  const html=document.documentElement;
+  const isDark=html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme',isDark?'light':'dark');
+  $('themeBtn').textContent=isDark?'☀️':'🌙';
+  localStorage.setItem('rfcolor-theme',isDark?'light':'dark');
+}
+(function initTheme(){const t=localStorage.getItem('rfcolor-theme');if(t){document.documentElement.setAttribute('data-theme',t);$('themeBtn').textContent=t==='light'?'☀️':'🌙'}})();
+
+// --- Init ---
+updateFromHSL();updateContrast();renderSaved();
+</script>
+</body>
+</html>
